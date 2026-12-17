@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta name="color-scheme" content="dark">
+<title>弈谱 · 金铲铲 S19 阵容模拟器</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header><div class="wrap row">
+<div class="logo"><svg viewBox="0 0 42 44" fill="none"><path fill="#a393ff" d="M21 0 41 11v22L21 44 1 33V11Z"/><path fill="#1a1436" d="m21 5 15.5 8.7v16.6L21 39 5.5 30.3V13.7Z"/><path stroke="#b9a9ff" stroke-width="3.5" stroke-linecap="round" d="M13 20v6m5-12v16m6-13v10m5-8v4"/></svg>弈谱</div>
+<span class="brand">金铲铲阵容模拟器</span>
+<div class="season"><b>S19</b> 棱彩音乐盛典</div>
+<div class="grow"></div>
+<button data-act="library" class="plain" id="libBtn"><i data-i="folder"></i>我的阵容 <small id="libCount">0</small></button>
+<button data-act="import"><i data-i="in"></i>导入</button>
+<button data-act="export" class="primary"><i data-i="share"></i>导出阵容码</button>
+</div></header>
+<main class="wrap">
+<section class="layout">
+<article class="stage">
+<div class="row top">
+<button data-act="rename" id="title" class="plain"></button>
+<span id="status"></span><span class="grow"></span>
+<button data-act="new" class="plain"><i data-i="plus"></i>新建</button>
+<button data-act="save" class="accent"><i data-i="save"></i>保存阵容</button>
+</div>
+<div class="scene">
+<svg id="waves" viewBox="0 0 1000 400" preserveAspectRatio="none" aria-hidden="true"></svg>
+<div id="board"></div>
+</div>
+<div id="tools" class="row"></div>
+<div id="edit"></div>
+</article>
+<article class="synergies">
+<div class="row top"><i data-i="layers"></i><strong>阵容羁绊</strong><span class="grow"></span><span id="active"></span></div>
+<div id="traits"></div>
+<button class="plain" id="ens" data-act="ensemble"></button>
+</article>
+</section>
+<article id="pool">
+<div class="row filters">
+<div class="row tabs"><button data-act="heroes"><i data-i="user"></i>弈子库</button><button data-act="items"><i data-i="sword"></i>装备库</button></div>
+<div class="grow"></div>
+<div class="row" id="costs"></div>
+<select id="filter" aria-label="按羁绊筛选"></select>
+<label class="search row"><i data-i="search"></i><input type="search" id="query" placeholder="搜索弈子、羁绊或别名" autocomplete="off"></label>
+</div>
+<div id="cards"></div>
+</article>
+<footer>弈谱 · S19 民间排阵工具 <button class="plain" data-act="help">使用说明与数据来源</button></footer>
+</main>
+<dialog id="modal"></dialog><div id="toast" role="status"></div>
+<script src="data.js"></script>
+<script src="app.js"></script>
+</body></html>

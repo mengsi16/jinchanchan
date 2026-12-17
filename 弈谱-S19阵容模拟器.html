@@ -1,0 +1,678 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta name="color-scheme" content="dark">
+<title>弈谱 · 金铲铲 S19 阵容模拟器</title>
+<style>
+*{box-sizing:border-box}
+:root{--bg:#0c0d15;--panel:#161823;--line:#2b2e40;--muted:#999fb7;--violet:#b3a3ff;--mint:#58ddbc;--gold:#ffce77;--hex:polygon(50% 0,99% 24%,99% 76%,50% 100%,1% 76%,1% 24%);font:14px/1.5 "Microsoft YaHei UI","PingFang SC",system-ui,sans-serif;color:#f4f4fc;background:var(--bg);color-scheme:dark}
+body{margin:0;background:radial-gradient(ellipse 80% 540px at 46% 0,#191630,transparent)}
+button,select,input,textarea{font:inherit;color:inherit;outline-offset:3px;accent-color:#9782ff}
+button,select{background:#222434;border:1px solid #36394d;border-radius:9px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:7px;padding:0 14px;min-height:36px;white-space:nowrap;font-weight:500}
+button:hover:enabled,select:hover{background-color:#303348;border-color:#6f7090}
+button:disabled{opacity:.38;cursor:default}
+.plain{border:0;background:none;padding:0 8px;color:#c4c8dc}
+.primary,.accent{font-weight:600}
+.primary{background:#8063ee;border-color:#9a85ff;color:white;box-shadow:inset 0 1px #ffffff21,0 2px 12px #734af326}
+.primary:hover:enabled{background:#937dfa}
+.accent{color:#cebeff;border-color:#51447e;background:#30284f}
+.accent:hover:enabled{background:#423565}
+.danger{color:#ff93a6}
+.row{display:flex;align-items:center;gap:10px}
+.grow{flex:1}
+.wrap{width:min(1352px,94%);margin:auto}
+header{border-bottom:1px solid #292a3d;background:#11121ded}
+header .wrap{height:76px}
+.logo{display:flex;align-items:center;gap:10px;font-weight:800;font-size:24px;letter-spacing:2px}
+.logo svg{width:36px}
+.brand{margin-left:7px;padding-left:18px;border-left:1px solid #39394b;color:#d6d6e5;font-size:16px;font-weight:600}
+.season,#active,small,#status.demo{display:inline-flex;align-items:center;justify-content:center;padding:3px 9px;background:#292444;border-radius:6px;color:var(--violet);font-size:12px;gap:7px}
+.season{margin-left:4px}
+small{padding:1px 7px;border-radius:10px}
+.ico{width:18px;height:18px;flex:none;vertical-align:middle;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.layout{margin:22px 0 18px;display:grid;grid-template-columns:minmax(0,1fr) 306px;gap:18px}
+article,dialog{border-radius:16px;background:var(--panel);border:1px solid var(--line);overflow:hidden}
+.top{padding:0 20px;height:62px;border-bottom:1px solid var(--line);flex:none}
+.top strong,#title{font-size:18px;font-weight:680;color:#f7f7ff}
+#title{min-width:0;padding:0;gap:10px}
+#title span,.cut{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#title .ico{width:16px;color:var(--muted)}
+#status{color:var(--muted);font-size:12px;white-space:nowrap}
+.scene{position:relative;isolation:isolate;background:radial-gradient(ellipse 54% 95% at 52% 110%,#50377770,transparent),radial-gradient(ellipse 75% 90% at 50% 0%,#34276880,transparent),linear-gradient(105deg,#181834,#16182e 35%,#19182d 65%,#241a3e);padding:20px 4px;overflow:hidden}
+#waves{width:100%;height:100%;position:absolute;inset:0;z-index:-1}
+#board{width:min(100%,clamp(610px,52vw,790px));margin:auto;user-select:none;container-type:inline-size}
+.rank{display:flex;gap:.65cqw}
+.rank:nth-child(even){padding-left:6.68cqw}
+.rank+.rank{margin-top:-2.5cqw}
+.cell{position:relative;display:block;flex:0 0 12.7cqw;aspect-ratio:.9;padding:0;border:none;background:none!important;min-height:0;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.cell::before,.cell::after,.face{content:"";position:absolute;clip-path:var(--hex);inset:0;background:#504c76}
+.cell::after{inset:1.5px;background:linear-gradient(155deg,#2d2c4a,#24253e);opacity:.96}
+.cell:hover::before,.cell.focus::before,.cell.over::before{background:#cabdff}
+.cell.focus::after,.cell.over::after,.cell:hover::after{background:#473f73}
+.cell:hover:not(.filled) .mark,.cell.focus .mark{opacity:1}
+.mark{position:absolute;z-index:1;inset:0;display:grid;place-items:center;opacity:0;color:#c4b4ff;font-size:24px}
+.filled{cursor:grab}
+.cell:not(.filled){clip-path:var(--hex)}
+.cell.filled::before{background:var(--c)}
+.cell.filled::after{display:none}
+.cell.filled.focus,.cell.over{filter:drop-shadow(0 0 6px #d2c3ff);z-index:3}
+.cell.filled.focus::before,.cell.filled.over::before{background:white}
+.face{inset:3px;background:#262138;display:grid;place-items:center}
+.art{position:relative;display:grid;place-items:center;color:var(--c,#cfbefc);background:radial-gradient(ellipse at 35% 0%,color-mix(in srgb,currentColor 42%,#25273f),#191729 74%);overflow:hidden;width:100%;height:100%;font-weight:bold}
+.art img{position:absolute;inset:0;object-fit:cover;width:100%;height:100%}
+.face>.art{font-size:4cqw;padding-bottom:22%}
+.face:after,.card:after{content:"";position:absolute;inset:0;background:linear-gradient(transparent 40%,#050711e8 78%)}
+.label,.stars,.gear{position:absolute;z-index:2;left:50%;transform:translateX(-50%);line-height:1.1;text-shadow:0 1px 3px black,0 1px 4px black}
+.label{bottom:22%;font-size:clamp(10px,1.92cqw,15px);font-weight:650}
+.stars{top:1%;font-size:clamp(11px,2.3cqw,18px);color:var(--gold);letter-spacing:-1px;-webkit-text-stroke:.3px #70440d}
+.gear{bottom:2%;display:flex;gap:1px;box-shadow:0 1px 5px #0009}
+.gear .art{width:3.2cqw;height:3.2cqw;border-radius:4px;border:1px solid #a69774;font-size:10px}
+#tools{height:54px;border-top:1px solid var(--line);padding:0 17px;gap:5px}
+#tools button,#edit button{font-size:13px;min-height:31px;padding:0 9px}
+.stat{display:inline-flex;gap:7px;align-items:center;margin:0 9px 0 3px;color:#c6c8dc;font-size:13px}
+.stat b{color:white;font-size:16px}
+.stat .ico,.synergies .top .ico{color:var(--violet)}
+.gold .ico,.gold b{color:var(--gold)}
+.divider{height:16px;border-left:1px solid #3a3b4b;margin:0 6px}
+#edit{border-top:1px solid var(--line);background:#131520;color:var(--muted);font-size:13px;display:flex;align-items:center;justify-content:center;min-height:46px;padding:6px 12px;gap:9px;flex-wrap:wrap}
+#edit strong{color:white}
+#edit .on{color:var(--gold);background:#403329}
+#edit select{max-width:120px;min-height:30px;padding:0 6px}
+.synergies{display:flex;flex-direction:column;min-height:0}
+#active{color:var(--mint);background:#163734}
+#traits{flex:1 0 0;height:0;overflow-y:auto;padding:9px 11px;scrollbar-width:thin;scrollbar-color:#3e4058 transparent}
+.trait{display:flex;gap:10px;align-items:center;width:100%;background:none;border:none;padding:7px 10px;min-height:47px}
+.trait b{font-size:14px}
+.trait .emblem{width:32px;height:34px;clip-path:var(--hex);background:var(--tone);display:grid;place-items:center}
+.emblem .art{width:24px;height:24px;background:none;color:#171721}
+.emblem img{filter:brightness(0);opacity:.85}
+.trait .num{font-size:16px;color:var(--tone);width:18px;font-weight:bold}
+.trait.off{color:#aaaec4}
+.steps{font-size:12px;font-weight:500;color:#898fa9;display:flex;gap:5px;align-items:center}
+.steps i{font-style:normal}
+.steps .hit{color:var(--tone);font-weight:bold}
+.steps .now{background:color-mix(in srgb,var(--tone) 14%,transparent);border-radius:4px;padding:1px 5px}
+#ens{border-radius:0;border-top:1px solid var(--line);min-height:46px;color:var(--violet);font-size:13px}
+.filters{padding:14px 20px;gap:14px;flex-wrap:wrap}
+.tabs{gap:20px}
+.tabs button{background:none!important;border:none;color:var(--muted);font-size:16px;font-weight:650;padding:0;position:relative}
+.tabs .active{color:var(--violet)}
+.tabs .active:after{content:"";position:absolute;bottom:-15px;height:3px;left:0;right:0;background:#a891ff;border-radius:2px}
+#costs{gap:5px}
+#costs button{min-height:31px;font-size:13px;color:var(--c,#cccddd);padding:0 10px;background:#1f2131;border-color:#34364a;border-radius:7px}
+#costs .active{background:color-mix(in srgb,var(--c,#ac98ff) 19%,#181929);border-color:var(--c,#9b87ef);color:var(--c,#c9bdff)}
+.search,select,textarea,input[type=text]{border-radius:8px;border:1px solid #34374b;background:#10121d;font-size:13px;padding:8px 11px}
+.search{height:36px;color:#888fa9;gap:8px}
+.search input{background:none;border:0;outline:none;color:white;width:174px;max-width:100%}
+.search:focus-within{border-color:var(--violet)}
+input::placeholder,textarea::placeholder{color:#878da4}
+#cards{border-top:1px solid var(--line);padding:18px 20px;display:grid;grid-template-columns:repeat(auto-fill,minmax(88px,1fr));gap:12px}
+.card{position:relative;display:block;padding:0;aspect-ratio:1.08;border:2px solid var(--c);border-radius:10px;overflow:hidden;min-width:0;touch-action:manipulation;cursor:grab;background:#212131}
+.card:hover:enabled,.card.selected{border-color:white;box-shadow:0 0 0 2px var(--c)}
+.card .art{font-size:30px;padding-bottom:15%}
+.card:after{background:linear-gradient(transparent 48%,#050611ee 94%)}
+.card .label{font-size:13px;bottom:8%}
+.price,.check{position:absolute;z-index:3;top:0;left:0;font-size:12px;color:#11131b;font-weight:800;background:var(--c);padding:1px 7px 3px;border-bottom-right-radius:8px}
+.check{right:3px;top:4px;left:auto;padding:0 2px;line-height:19px;border-radius:50%;background:var(--mint)}
+.check svg{width:15px;stroke-width:3}
+.card.item{aspect-ratio:auto;min-height:88px;padding:8px 2px;background:#1d1e2c;border:1px solid #35384c;display:flex;flex-direction:column;white-space:normal;font-size:12px}
+.card.item:after{display:none}
+.item .art{width:44px;height:44px;font-size:16px;padding:0;border-radius:8px}
+footer{display:flex;align-items:center;justify-content:center;gap:12px;color:#8287a0;font-size:12px;padding:18px 0}
+footer button{font-size:12px}
+dialog{width:min(510px,94%);max-height:88dvh;overflow-y:auto;color:white;padding:22px;box-shadow:0 20px 120px black}
+dialog::backdrop{background:#050610b8;backdrop-filter:blur(5px)}
+h2,h3,p{margin:0}
+h2{font-size:19px}
+h3{font-size:15px;margin-top:18px}
+dialog p,.hint{color:#aeb3c9;line-height:1.8;font-size:13px;margin:10px 0}
+dialog .row{flex-wrap:wrap}
+dialog .end{justify-content:flex-end;margin-top:18px}
+dialog label{display:block;margin:14px 0 6px;color:#d3d5e5}
+textarea,input[type=text]{width:100%;resize:vertical;font-size:14px;line-height:1.6}
+textarea{min-height:90px}
+a{color:var(--violet)}
+.empty{text-align:center;padding:35px 15px;grid-column:1/-1;color:#9399b3}
+.entry{padding:13px 0;border-bottom:1px solid var(--line)}
+.entry .hint{margin:3px 0;overflow-wrap:anywhere}
+.entry .name{font-weight:bold;overflow-wrap:anywhere}
+.entry button{font-size:13px;min-height:32px}
+#toast{position:fixed;z-index:50;left:50%;bottom:24px;transform:translateX(-50%);border-radius:10px;background:#eceafe;color:#181624;font-weight:600;padding:10px 20px;pointer-events:none;box-shadow:0 4px 20px #0005;width:max-content;max-width:90%}
+#toast:empty{display:none}
+@media(max-width:1080px){
+.layout{grid-template-columns:minmax(0,1fr) 265px;gap:12px}
+.brand{display:none}
+.filters{gap:10px}
+.tabs{gap:14px}
+#costs button{padding:0 7px}
+.search input{width:140px}
+}
+@media(max-width:900px){
+.layout{display:block;margin:14px 0}
+.synergies{margin-top:12px;display:grid;grid-template-columns:1fr auto}
+.synergies .top{border:0;height:45px}
+#ens{grid-column:2;grid-row:1;border:0;padding-right:18px}
+#traits{grid-column:1/3;display:flex;overflow:auto;height:auto;padding:3px 12px 10px;gap:7px}
+.trait{background:#212435;width:auto;min-height:37px;gap:6px;padding:4px 9px}
+.trait .emblem{width:24px;height:26px}
+.emblem .art{width:18px;height:18px}
+.steps{display:none}
+#board{width:min(100%,610px)}
+#costs{order:5;flex-basis:100%;overflow:auto}
+.tabs .active:after{bottom:-3px}
+}
+@media(max-width:660px){
+.wrap{width:96%}
+header .wrap{height:60px;gap:5px}
+.logo{font-size:18px;gap:5px}
+.logo svg{width:27px}
+.season{display:none}
+button,select{padding:0 9px;min-height:32px;font-size:13px;gap:5px}
+header button .ico,#libCount,#status:not(.demo){display:none}
+.top{padding:0 10px;height:50px;gap:6px}
+#title,.top strong{font-size:15px}
+#title{gap:5px}
+#status.demo{padding:2px 4px;font-size:10px}
+.scene{padding:14px 3px}
+.face{inset:2px}
+.cell::after{inset:1px}
+.label{font-size:clamp(9px,2.6cqw,12px);bottom:22%}
+.stars{top:-6%;font-size:11px}
+.gear{bottom:0}
+.gear .art{width:3.8cqw;height:3.8cqw;border-radius:2px}
+.stat{font-size:12px;margin:0 3px;gap:3px}
+.stat b{font-size:14px}
+#tools{padding:0 6px;height:42px;gap:2px}
+#tools button{padding:0 6px}
+#tools .divider,.wide{display:none}
+#edit{font-size:12px;gap:6px;min-height:37px;padding:5px}
+#edit button{padding:0 6px}
+.filters{padding:10px;gap:8px}
+.tabs button{font-size:14px}
+.search{order:3;width:100%}
+.search input{width:100%}
+#costs button{flex:1;padding:0 6px}
+#cards{padding:10px;grid-template-columns:repeat(auto-fill,minmax(66px,1fr));gap:8px}
+.card .label{font-size:11px}
+.price{font-size:11px;padding:0 5px}
+dialog{padding:14px}
+}
+</style>
+</head>
+<body>
+<header><div class="wrap row">
+<div class="logo"><svg viewBox="0 0 42 44" fill="none"><path fill="#a393ff" d="M21 0 41 11v22L21 44 1 33V11Z"/><path fill="#1a1436" d="m21 5 15.5 8.7v16.6L21 39 5.5 30.3V13.7Z"/><path stroke="#b9a9ff" stroke-width="3.5" stroke-linecap="round" d="M13 20v6m5-12v16m6-13v10m5-8v4"/></svg>弈谱</div>
+<span class="brand">金铲铲阵容模拟器</span>
+<div class="season"><b>S19</b> 棱彩音乐盛典</div>
+<div class="grow"></div>
+<button data-act="library" class="plain" id="libBtn"><i data-i="folder"></i>我的阵容 <small id="libCount">0</small></button>
+<button data-act="import"><i data-i="in"></i>导入</button>
+<button data-act="export" class="primary"><i data-i="share"></i>导出阵容码</button>
+</div></header>
+<main class="wrap">
+<section class="layout">
+<article class="stage">
+<div class="row top">
+<button data-act="rename" id="title" class="plain"></button>
+<span id="status"></span><span class="grow"></span>
+<button data-act="new" class="plain"><i data-i="plus"></i>新建</button>
+<button data-act="save" class="accent"><i data-i="save"></i>保存阵容</button>
+</div>
+<div class="scene">
+<svg id="waves" viewBox="0 0 1000 400" preserveAspectRatio="none" aria-hidden="true"></svg>
+<div id="board"></div>
+</div>
+<div id="tools" class="row"></div>
+<div id="edit"></div>
+</article>
+<article class="synergies">
+<div class="row top"><i data-i="layers"></i><strong>阵容羁绊</strong><span class="grow"></span><span id="active"></span></div>
+<div id="traits"></div>
+<button class="plain" id="ens" data-act="ensemble"></button>
+</article>
+</section>
+<article id="pool">
+<div class="row filters">
+<div class="row tabs"><button data-act="heroes"><i data-i="user"></i>弈子库</button><button data-act="items"><i data-i="sword"></i>装备库</button></div>
+<div class="grow"></div>
+<div class="row" id="costs"></div>
+<select id="filter" aria-label="按羁绊筛选"></select>
+<label class="search row"><i data-i="search"></i><input type="search" id="query" placeholder="搜索弈子、羁绊或别名" autocomplete="off"></label>
+</div>
+<div id="cards"></div>
+</article>
+<footer>弈谱 · S19 民间排阵工具 <button class="plain" data-act="help">使用说明与数据来源</button></footer>
+</main>
+<dialog id="modal"></dialog><div id="toast" role="status"></div>
+<script>
+const DATA = {"heroes": {"阿狸": [4, ["K/DA", "编舞师"], 4, "da_ahri19.png", "魔法术师"], "阿卡丽": [5, ["K/DA"], 1, "da_akalikda19.png", "物理刺客"], "阿卡丽（真实伤害）": [5, ["真实伤害", "说唱女王"], 1, "da_akali_truedamage19.png", "魔法战士"], "阿利斯塔": [4, ["乡村音乐"], 1, "da_alistar19.png", "魔法坦克"], "拉露恩": [4, ["心之钢", "经纪人", "天才"], 4, "da_alune19.png", "魔法术师"], "阿木木": [3, ["EMO"], 1, "da_amumu19.png", "魔法坦克"], "安妮": [2, ["离子火花", "法师", "主宰"], 1, "da_annie19.png", "魔法坦克"], "厄斐琉斯": [5, ["心之钢"], 5, "da_aphelios19.png", "物理射手"], "艾希": [2, ["海之歌", "迅击鼓手"], 5, "da_ashe19.png", "物理射手"], "阿萝拉": [4, ["离子火花", "非主流"], 4, "da_aurora19.png", "魔法术师"], "巴德": [3, ["爵士乐", "迅击鼓手"], 4, "da_bard19.png", "魔法射手"], "纳什男爵": [7, ["一只怪乐团"], 2, "da_baronnashor19.png", "物理战士"], "布隆": [3, ["大触打击乐", "主宰"], 1, "da_braum19.png", "魔法坦克"], "贝蕾亚": [3, ["离子火花", "舞者"], 1, "da_briar19.png", "物理刺客"], "卡蜜尔": [2, ["摇滚恶魔", "舞者"], 1, "da_camille19.png", "物理战士"], "德莱文": [3, ["大触打击乐", "花式射手"], 4, "da_draven19.png", "物理术师"], "蒙多医生": [5, ["唱片大亨", "经纪人"], 1, "da_drmundo19.png", "魔法坦克"], "艾克": [3, ["真实伤害", "主宰", "天才"], 1, "da_ekko19.png", "魔法坦克"], "伊莉丝": [1, ["离子火花", "主唱"], 1, "da_elise19.png", "魔法坦克"], "伊芙琳": [3, ["K/DA", "非主流"], 1, "da_evelynn19.png", "魔法战士"], "伊泽瑞尔": [2, ["心之钢", "安可"], 4, "da_ezreal19.png", "物理术师"], "加里奥": [3, ["爵士乐", "主唱"], 1, "da_galio19.png", "魔法坦克"], "盖伦": [4, ["合成器浪潮", "编舞师"], 1, "da_garen19.png", "物理坦克"], "纳尔": [1, ["五杀乐队", "花式射手"], 4, "da_gnar19.png", "混伤专家"], "古拉加斯": [2, ["K/DA", "主宰"], 1, "da_gragas19.png", "魔法坦克"], "格雷福斯": [4, ["海之歌", "非主流"], 2, "da_graves19.png", "物理战士"], "格温": [5, ["离子火花", "灵罗吉他"], 2, "da_gwen19.png", "魔法战士"], "俄洛伊": [2, ["大触打击乐", "主唱"], 1, "da_illaoi19.png", "魔法坦克"], "迦娜": [5, ["乐风仙子", "国风", "天才"], 4, "da_janna19.png", "魔法术师"], "贾克斯": [2, ["电子舞曲", "护卫", "迅击鼓手"], 1, "da_jax19.png", "魔法战士"], "烬": [4, ["古典乐", "安可"], 5, "da_jhin19.png", "物理专家"], "金克丝": [4, ["离子火花", "音乐制作人"], 4, "da_jinx19.png", "物理射手"], "卡莎": [3, ["K/DA", "花式射手"], 5, "da_kaisa19.png", "物理射手"], "卡尔萨斯": [2, ["五杀乐队", "法师"], 4, "da_karthus19.png", "魔法术师"], "卡特琳娜": [1, ["古典乐", "舞者"], 1, "da_katarina19.png", "魔法战士"], "凯尔": [4, ["五杀乐队", "迅击鼓手"], 4, "da_kayle19.png", "魔法射手"], "凯隐": [1, ["心之钢", "舞者"], 1, "da_kayn19.png", "物理战士"], "凯南": [1, ["真实伤害", "护卫"], 1, "da_kennen19.png", "魔法坦克"], "可酷伯": [1, ["高能流行", "主唱"], 1, "da_kobuko19.png", "魔法坦克"], "奎桑提": [3, ["心之钢", "护卫"], 1, "da_ksante19.png", "物理坦克"], "李青": [5, ["国风"], 1, "da_leesin19.png", "物理战士"], "蕾欧娜": [4, ["K/DA", "护卫", "经纪人"], 1, "da_leona19.png", "魔法坦克"], "莉莉娅": [1, ["K/DA", "护卫"], 1, "da_lillia19.png", "魔法坦克"], "洛克": [4, ["摇滚恶魔", "迅击鼓手"], 1, "da_locke19.png", "魔法刺客"], "卢锡安": [2, ["爵士乐", "音乐制作人", "安可"], 4, "da_lucian19.png", "物理术师"], "璐璐": [2, ["高能流行", "编舞师"], 4, "da_lulu19.png", "魔法术师"], "拉克丝": [2, ["离子火花", "天才"], 4, "da_lux19.png", "魔法术师"], "玛尔扎哈": [3, ["作曲家", "天才"], 4, "da_malzahar19.png", "魔法术师"], "梅尔": [4, ["R&B", "法师"], 4, "da_mel19.png", "魔法术师"], "厄运小姐": [5, ["8比特音乐", "音乐制作人"], 4, "da_missfortune19.png", "物理术师"], "莫德凯撒": [5, ["五杀乐队"], 1, "da_mordekaiser19.png", "魔法战士"], "内瑟斯": [2, ["古典乐", "护卫"], 1, "da_nasus19.png", "魔法坦克"], "妮蔻": [1, ["K/DA", "安可", "天才"], 4, "da_neeko19.png", "魔法术师"], "奈德丽": [5, ["马里亚奇", "编舞师"], 6, "da_nidalee19.png", "魔法战士"], "努努和威朗普": [5, ["迪斯科", "主唱"], 1, "da_nunu19.png", "魔法专家"], "奥拉夫": [1, ["五杀乐队", "摇滚恶魔", "主宰"], 1, "da_olaf19.png", "物理坦克"], "派克": [5, ["摇滚恶魔", "非主流"], 1, "da_pyke19.png", "物理战士"], "奇亚娜": [2, ["真实伤害", "非主流"], 1, "da_qiyana19.png", "物理战士"], "洛": [7, ["幻翎BOYS", "编舞师"], 2, "da_rakan19.png", "魔法刺客"], "芮尔": [5, ["R&B", "节奏大师"], 1, "da_rell19.png", "魔法坦克"], "烈娜塔·戈拉斯克": [2, ["古典乐", "编舞师"], 4, "da_renataglasc19.png", "魔法术师"], "雷克顿": [2, ["海之歌", "主唱"], 1, "da_renekton19.png", "物理坦克"], "莎弥拉": [2, ["古典乐", "非主流", "花式射手"], 4, "da_samira19.png", "物理术师"], "赛娜": [3, ["真实伤害", "音乐制作人"], 4, "da_senna19.png", "物理术师"], "萨勒芬妮": [2, ["独立音乐人"], 4, "da_seraphineindie19.png", "魔法术师"], "瑟提": [1, ["心之钢", "主唱"], 1, "da_sett19.png", "物理坦克"], "希瓦娜": [4, ["离子火花", "主唱"], 1, "da_shyvana19.png", "魔法坦克"], "史密奇": [7, ["爵士乐", "舞者"], 1, "da_smeech19.png", "物理专家"], "娑娜": [7, ["音乐总监", "合奏"], 10, "da_sona19.png", "魔法专家"], "斯维因": [3, ["摇滚恶魔", "法师", "主唱"], 1, "da_swain19.png", "魔法坦克"], "辛德拉": [3, ["海之歌", "编舞师"], 4, "da_syndra19.png", "魔法术师"], "塔莉垭": [5, ["海之歌", "安可"], 4, "da_taliyah19.png", "魔法术师"], "塔里克": [1, ["海之歌", "主宰"], 1, "da_taric19.png", "魔法坦克"], "提莫": [5, ["高能流行", "气氛大王"], 4, "da_teemo19.png", "魔法术师"], "锤石": [4, ["古典乐", "主唱"], 1, "da_thresh19.png", "魔法坦克"], "提伯斯": [3, ["离子火花", "护卫"], 1, "da_tibbers19.png", "物理坦克"], "崔丝塔娜": [2, ["高能流行", "音乐制作人"], 4, "da_tristana19.png", "物理术师"], "崔斯特": [5, ["探戈", "花式射手"], 4, "da_twistedfate19.png", "魔法射手"], "韦鲁斯": [1, ["摇滚恶魔", "安可"], 4, "da_varus19.png", "物理术师"], "薇恩": [4, ["摇滚恶魔", "花式射手"], 5, "da_vayne19.png", "物理射手"], "蔚": [5, ["电子舞曲", "主宰"], 1, "da_vi19.png", "物理战士"], "佛耶戈": [3, ["五杀乐队", "编舞师", "舞者"], 1, "da_viego19.png", "物理战士"], "弗拉基米尔": [5, ["古典乐", "法师"], 2, "da_vladimir19.png", "魔法战士"], "孙悟空": [4, ["国风"], 1, "da_wukong19.png", "物理坦克"], "霞": [4, ["国风", "音乐制作人"], 4, "da_xayah19.png", "物理术师"], "亚索": [4, ["真实伤害", "舞者"], 1, "da_yasuo19.png", "物理战士"], "永恩": [4, ["心之钢", "舞者"], 1, "da_yone19.png", "物理战士"], "约里克": [4, ["五杀乐队", "主宰"], 1, "da_yorick19.png", "魔法坦克"], "芸阿娜": [1, ["离子火花", "迅击鼓手"], 4, "da_yunara19.png", "物理射手"], "悠米": [4, ["大触打击乐", "安可"], 4, "da_yuumi19.png", "魔法术师"], "扎克": [4, ["海之歌", "主宰"], 1, "da_zac19.png", "魔法坦克"], "泽丽": [5, ["哥特", "迅击鼓手"], 4, "da_zeri19.png", "物理术师"], "吉格斯": [1, ["高能流行", "法师", "迅击鼓手"], 4, "da_ziggs19.png", "魔法射手"], "佐伊": [1, ["海之歌", "法师"], 4, "da_zoe19.png", "魔法术师"]}, "traits": {"说唱女王": [[1], "origins/da_akali_truedamage19_uniquetrait.png"], "乡村音乐": [[1], "origins/da_alistar19_uniquetrait.png"], "EMO": [[1], "origins/da_amumu19_uniquetrait.png"], "一只怪乐团": [[1], "origins/da_baronnashor19_uniquetrait.png"], "摇滚恶魔": [[3, 4, 5, 7], "origins/da_demonvision19.png"], "唱片大亨": [[1], "origins/da_drmundo19_uniquetrait.png"], "电子舞曲": [[2], "origins/da_edm19.png"], "合成器浪潮": [[1], "origins/da_garen19_uniquetrait.png"], "高能流行": [[2, 3, 4, 5], "origins/da_glitterbomb19.png"], "灵罗吉他": [[1], "origins/da_gwen19_uniquetrait.png"], "心之钢": [[1, 3, 5, 7], "origins/da_heartsteel19.png"], "国风": [[2, 3, 4], "origins/da_heavenscale19.png"], "大触打击乐": [[2, 3, 4], "origins/da_illbeats19.png"], "离子火花": [[3, 5, 7, 10], "origins/da_ionicspark19.png"], "乐风仙子": [[1], "origins/da_janna19_uniquetrait.png"], "爵士乐": [[2, 3, 4], "origins/da_jazz19.png"], "K/DA": [[3, 5, 7, 10, 13, 15, 21], "origins/da_kda19.png"], "作曲家": [[1], "origins/da_malzahar19_uniquetrait.png"], "8比特音乐": [[1], "origins/da_missfortune19_uniquetrait.png"], "马里亚奇": [[1], "origins/da_nidalee19_uniquetrait.png"], "迪斯科": [[1], "origins/da_nunu19_uniquetrait.png"], "海之歌": [[3, 5, 7], "origins/da_oceansong19.png"], "五杀乐队": [[3, 5, 7], "origins/da_pentakill19.png"], "幻翎BOYS": [[1], "origins/da_rakan19_uniquetrait.png"], "节奏大师": [[1], "origins/da_rell19_uniquetrait.png"], "R&B": [[1, 2], "origins/da_rnb19.png"], "独立音乐人": [[1], "origins/da_seraphine19_indietrait.png"], "明日新星": [[1], "origins/da_seraphine19_risingstartrait.png"], "超级巨星": [[1], "origins/da_seraphine19_superstartrait.png"], "音乐总监": [[1], "origins/da_sona19_uniquetrait.png"], "气氛大王": [[1], "origins/da_teemo19_uniquetrait.png"], "真实伤害": [[3, 5], "origins/da_truedamage19.png"], "探戈": [[1], "origins/da_twistedfate19_uniquetrait.png"], "古典乐": [[2, 4, 6], "origins/da_virtuosos19.png"], "哥特": [[1], "origins/da_zeri19_uniquetrait.png"], "法师": [[2, 4, 6], "classes/da_arcanist19.png"], "护卫": [[2, 4, 6], "classes/da_bodyguard19.png"], "编舞师": [[2, 3, 4, 5], "classes/da_choreographer19.png"], "合奏": [[3, 5], "classes/da_collab19.png"], "安可": [[2, 4], "classes/da_encore19.png"], "主唱": [[2, 4, 6], "classes/da_frontman19.png"], "音乐制作人": [[2, 4], "classes/da_hitmaker19.png"], "主宰": [[2, 4, 6], "classes/da_juggernaut19.png"], "经纪人": [[2, 3, 4], "classes/da_manager19.png"], "舞者": [[2, 4, 6], "classes/da_mosher19.png"], "天才": [[2, 3, 4, 5], "classes/da_prodigy19.png"], "非主流": [[2, 3, 4, 5], "classes/da_renegade19.png"], "迅击鼓手": [[2, 3, 4, 5], "classes/da_swiftstriker19.png"], "花式射手": [[2, 3, 4], "classes/da_trickshot19.png"]}, "items": {"能量圣杯": ["辅助", "da_chaliceofpower.png"], "兰顿之兆": ["辅助", "da_randuinsomen.png"], "基克的先驱": ["辅助", "da_zekesherald.png"], "兹若特传送门": ["辅助", "da_zzrotportal.png"], "适应性头盔": ["成装", "da_adaptivehelm.png"], "光明版适应性头盔": ["光明", "da_adaptivehelm_radiant.png"], "大天使之杖": ["成装", "da_archangelsstaff.png"], "光明版大天使之杖": ["光明", "da_archangelsstaffradiant.png"], "黎明圣盾": ["神器", "da_artifact_aegisofdawn.png"], "黄昏圣盾": ["神器", "da_artifact_aegisofdusk.png"], "枯萎珠宝": ["神器", "da_artifact_blightingjewel.png"], "帽子饮品": ["神器", "da_artifact_cappajuice.png"], "黎明核心": ["神器", "da_artifact_dawncore.png"], "死亡蔑视": ["神器", "da_artifact_deathsdefiance.png"], "永恒契约": ["神器", "da_artifact_eternalpact.png"], "鱼骨头": ["神器", "da_artifact_fishbones.png"], "禁忌雕像": ["神器", "da_artifact_forbiddenidol.png"], "投机者之刃": ["神器", "da_artifact_gamblersblade.png"], "金币收集者": ["神器", "da_artifact_goldcollector.png"], "恶火小斧": ["神器", "da_artifact_hellfirehatchet.png"], "视界专注": ["神器", "da_artifact_horizonfocus.png"], "碎舰者": ["神器", "da_artifact_hullcrusher.png"], "三相之力": ["神器", "da_artifact_infinityforce.png"], "巫妖之祸": ["神器", "da_artifact_lichbane.png"], "光盾徽章": ["神器", "da_artifact_lightshieldcrest.png"], "卢登的激荡": ["神器", "da_artifact_ludenstempest.png"], "魔蕴": ["神器", "da_artifact_manazane.png"], "连指手套": ["神器", "da_artifact_mittens.png"], "大亨之铠": ["神器", "da_artifact_mogulsmail.png"], "纳沃利烁刃": ["神器", "da_artifact_navoriflickerblade.png"], "疾射火炮": ["神器", "da_artifact_rapidfirecannon.png"], "探索者的护臂": ["神器", "da_artifact_seekersarmguard.png"], "密银黎明": ["神器", "da_artifact_silvermeredawn.png"], "斯塔缇克电刃": ["神器", "da_artifact_statikkshiv.png"], "飞升护符": ["神器", "da_item_artifact_talismanofascension.png"], "顽强不屈": ["神器", "da_artifact_theindomitable.png"], "巨型九头蛇": ["神器", "da_artifact_titanichydra.png"], "虚空护手": ["神器", "da_artifact_voidgauntlet.png"], "智慧末刃": ["神器", "da_artifact_witsend.png"], "中娅悖论": ["神器", "da_artifact_zhonyasparadox.png"], "饮血剑": ["成装", "da_bloodthirster.png"], "光明版饮血剑": ["光明", "da_bloodthirsterradiant.png"], "蓝霸符": ["成装", "da_bluebuff.png"], "光明版蓝霸符": ["光明", "da_bluebuffradiant.png"], "棘刺背心": ["成装", "da_bramblevest.png"], "光明版棘刺背心": ["光明", "da_bramblevestradiant.png"], "暴风大剑": ["散件", "da_component_bfsword.png"], "锁子甲": ["散件", "da_component_chainvest.png"], "金锅锅": ["散件", "da_component_fryingpan.png"], "巨人腰带": ["散件", "da_component_giantsbelt.png"], "无用大棒": ["散件", "da_component_needlesslylargerod.png"], "负极斗篷": ["散件", "da_component_negatroncloak.png"], "反曲之弓": ["散件", "da_component_recurvebow.png"], "拳套": ["散件", "da_component_sparringgloves.png"], "金铲铲": ["散件", "da_component_spatula.png"], "女神之泪": ["散件", "da_component_tearofthegoddess.png"], "冕卫": ["成装", "da_crownguard.png"], "光明版冕卫": ["光明", "da_crownguardradiant.png"], "死亡之刃": ["成装", "da_deathblade.png"], "光明版死亡之刃": ["光明", "da_deathbladeradiant.png"], "巨龙之爪": ["成装", "da_dragonsclaw.png"], "光明版巨龙之爪": ["光明", "da_dragonsclawradiant.png"], "夜之锋刃": ["成装", "da_edgeofnight.png"], "光明版夜之锋刃": ["光明", "da_edgeofnightradiant.png"], "薄暮法袍": ["成装", "da_evenshroud.png"], "光明版薄暮法袍": ["光明", "da_evenshroudradiant.png"], "石像鬼石板甲": ["成装", "da_gargoylestoneplate.png"], "光明版石像鬼石板甲": ["光明", "da_gargoylestoneplate_radiant.png"], "巨人杀手": ["成装", "da_giantslayer.png"], "光明版巨人杀手": ["光明", "da_giantslayer_radiant.png"], "鬼索的狂暴之刃": ["成装", "da_guinsoosrageblade.png"], "光明版鬼索的狂暴之刃": ["光明", "da_guinsoosragebladeradiant.png"], "正义之手": ["成装", "da_handofjustice.png"], "光明版正义之手": ["光明", "da_handofjusticeradiant.png"], "海克斯科技枪刃": ["成装", "da_hextechgunblade.png"], "光明版海克斯科技枪刃": ["光明", "da_hextechgunbladeradiant.png"], "无尽之刃": ["成装", "da_infinityedge.png"], "光明版无尽之刃": ["光明", "da_infinityedgeradiant.png"], "离子火花": ["成装", "da_ionicspark.png"], "光明版离子火花": ["光明", "da_ionicsparkradiant.png"], "珠光护手": ["成装", "da_jeweledgauntlet.png"], "光明版珠光护手": ["光明", "da_jeweledgauntletradiant.png"], "海妖之怒": ["成装", "da_krakensfury.png"], "光明版海妖之怒": ["光明", "da_krakensfury_radiant.png"], "最后的轻语": ["成装", "da_lastwhisper.png"], "光明版最后的轻语": ["光明", "da_lastwhisperradiant.png"], "莫雷洛秘典": ["成装", "da_morellonomicon.png"], "光明版莫雷洛秘典": ["光明", "da_morellonomiconradiant.png"], "纳什之牙": ["成装", "da_nashorstooth.png"], "光明版纳什之牙": ["光明", "da_nashorstoothradiant.png"], "圣盾使的誓约": ["成装", "da_protectorsvow.png"], "光明版圣盾使的誓约": ["光明", "da_protectorsvowradiant.png"], "水银": ["成装", "da_quicksilver.png"], "光明版水银": ["光明", "da_quicksilverradiant.png"], "灭世者的死亡之帽": ["成装", "da_rabadonsdeathcap.png"], "光明版灭世者的死亡之帽": ["光明", "da_rabadonsdeathcap_radiant.png"], "红霸符": ["成装", "da_redbuff.png"], "光明版红霸符": ["光明", "da_redbuffradiant.png"], "朔极之矛": ["成装", "da_spearofshojin.png"], "光明版朔极之矛": ["光明", "da_spearofshojinradiant.png"], "振奋盔甲": ["成装", "da_spiritvisage.png"], "光明版振奋盔甲": ["光明", "da_spiritvisage_radiant.png"], "坚定之心": ["成装", "da_steadfastheart.png"], "光明版坚定之心": ["光明", "da_steadfastheartradiant.png"], "斯特拉克的挑战护手": ["成装", "da_steraksgage.png"], "光明版斯特拉克的挑战护手": ["光明", "da_steraksgageradiant.png"], "强袭者的链枷": ["成装", "da_strikersflail.png"], "光明版强袭者的链枷": ["光明", "da_strikersflailradiant.png"], "日炎斗篷": ["成装", "da_sunfirecape.png"], "光明版日炎斗篷": ["光明", "da_sunfirecape_radiant.png"], "金锅铲冠冕": ["成装", "da_tacticianscape.png"], "金铲铲冠冕": ["成装", "da_tacticianscrown.png"], "金锅锅冠冕": ["成装", "da_tacticiansshield.png"], "窃贼手套": ["成装", "da_thiefsgloves.png"], "光明版窃贼手套": ["光明", "da_thiefsglovesradiant.png"], "泰坦的坚决": ["成装", "da_titansresolve.png"], "光明版泰坦的坚决": ["光明", "da_titansresolve_radiant.png"], "虚空之杖": ["成装", "da_voidstaff.png"], "光明版虚空之杖": ["光明", "da_voidstaffradiant.png"], "狂徒铠甲": ["成装", "da_warmogsarmor.png"], "光明版狂徒铠甲": ["光明", "da_warmogsarmorradiant.png"], "法师纹章": ["纹章", "da_arcanist19_emblem.png"], "护卫纹章": ["纹章", "da_bodyguard19_emblem.png"], "编舞师纹章": ["纹章", "da_choreographer19_emblem.png"], "摇滚恶魔纹章": ["纹章", "da_demonvision19_emblem.png"], "主唱纹章": ["纹章", "da_frontman19_emblem.png"], "高能流行纹章": ["纹章", "da_glitterbomb19_emblem.png"], "心之钢纹章": ["纹章", "da_heartsteel19_emblem.png"], "音乐制作人纹章": ["纹章", "da_hitmaker19_emblem.png"], "大触打击乐纹章": ["纹章", "da_illbeats19_emblem.png"], "离子火花纹章": ["纹章", "da_ionicspark19_emblem.png"], "爵士乐纹章": ["纹章", "da_jazz19_emblem.png"], "主宰纹章": ["纹章", "da_juggernaut19_emblem.png"], "K/DA纹章": ["纹章", "da_kda19_emblem.png"], "经纪人纹章": ["纹章", "da_manager19_emblem.png"], "舞者纹章": ["纹章", "da_mosher19_emblem.png"], "海之歌纹章": ["纹章", "da_oceansong19_emblem.png"], "五杀乐队纹章": ["纹章", "da_pentakill19_emblem.png"], "天才纹章": ["纹章", "da_prodigy19_emblem.png"], "非主流纹章": ["纹章", "da_renegade19_emblem.png"], "迅击鼓手纹章": ["纹章", "da_swiftstriker19_emblem.png"], "真实伤害纹章": ["纹章", "da_truedamage19_emblem.png"], "古典乐纹章": ["纹章", "da_virtuosos19_emblem.png"]}, "ensembles": [["塔里克", "卡蜜尔", "伊泽瑞尔", "赛娜", "提伯斯", "蒙多医生"], ["纳尔", "卡蜜尔", "内瑟斯", "悠米", "希瓦娜"], ["凯南", "瑟提", "卡尔萨斯", "巴德", "伊芙琳", "崔斯特"], ["莉莉娅", "卡尔萨斯", "卡蜜尔", "布隆", "阿萝拉"], ["塔里克", "凯隐", "烈娜塔·戈拉斯克", "巴德", "希瓦娜"], ["纳尔", "凯南", "古拉加斯", "阿木木", "阿萝拉"], ["凯隐", "韦鲁斯", "卡尔萨斯", "俄洛伊", "提伯斯", "格雷福斯"], ["伊莉丝", "凯隐", "卡尔萨斯", "玛尔扎哈", "烬"], ["瑟提", "芸阿娜", "奇亚娜", "布隆", "霞"], ["凯南", "纳尔", "伊泽瑞尔", "烈娜塔·戈拉斯克", "伊芙琳", "洛克"], ["凯隐", "芸阿娜", "内瑟斯", "赛娜", "伊芙琳", "努努和威朗普"], ["纳尔", "芸阿娜", "古拉加斯", "奇亚娜", "辛德拉", "弗拉基米尔"], ["韦鲁斯", "佐伊", "内瑟斯", "巴德", "德莱文"], ["伊莉丝", "纳尔", "古拉加斯", "奇亚娜", "伊泽瑞尔", "金克丝"], ["卡特琳娜", "拉克丝", "雷克顿", "奎桑提", "伊芙琳", "芮尔"], ["莉莉娅", "俄洛伊", "烈娜塔·戈拉斯克", "贝蕾亚", "梅尔"], ["卡特琳娜", "佐伊", "古拉加斯", "玛尔扎哈", "盖伦"], ["莉莉娅", "瑟提", "烈娜塔·戈拉斯克", "德莱文", "金克丝", "蔚"], ["莉莉娅", "伊泽瑞尔", "雷克顿", "玛尔扎哈", "金克丝", "泽丽"], ["卡特琳娜", "芸阿娜", "雷克顿", "德莱文", "阿狸"], ["卡特琳娜", "塔里克", "卡尔萨斯", "加里奥", "霞"], ["瑟提", "佐伊", "烈娜塔·戈拉斯克", "赛娜", "提伯斯", "芮尔"], ["芸阿娜", "佐伊", "俄洛伊", "奎桑提", "烬"], ["韦鲁斯", "拉克丝", "雷克顿", "布隆", "盖伦"], ["瑟提", "古拉加斯", "卡尔萨斯", "贝蕾亚", "悠米"], ["莉莉娅", "拉克丝", "奇亚娜", "巴德", "约里克"], ["伊莉丝", "古拉加斯", "烈娜塔·戈拉斯克", "德莱文", "格雷福斯"], ["纳尔", "塔里克", "俄洛伊", "玛尔扎哈", "阿狸"], ["卡特琳娜", "韦鲁斯", "俄洛伊", "赛娜", "提伯斯", "崔斯特"], ["伊莉丝", "佐伊", "内瑟斯", "布隆", "永恩"], ["塔里克", "韦鲁斯", "奇亚娜", "贝蕾亚", "薇恩", "厄运小姐"], ["莉莉娅", "芸阿娜", "伊泽瑞尔", "加里奥", "盖伦"], ["纳尔", "古拉加斯", "雷克顿", "奎桑提", "梅尔"], ["凯南", "卡尔萨斯", "雷克顿", "德莱文", "永恩"], ["瑟提", "韦鲁斯", "内瑟斯", "玛尔扎哈", "阿萝拉"], ["凯南", "佐伊", "拉克丝", "加里奥", "伊芙琳", "蒙多医生"], ["卡特琳娜", "莉莉娅", "卡尔萨斯", "辛德拉", "金克丝", "努努和威朗普"], ["凯隐", "烈娜塔·戈拉斯克", "雷克顿", "布隆", "伊芙琳", "蒙多医生"], ["佐伊", "卡蜜尔", "俄洛伊", "巴德", "霞"], ["伊莉丝", "卡尔萨斯", "奇亚娜", "奎桑提", "阿狸"]], "date": "2026-12-15"};
+
+</script>
+<script>
+'use strict';
+const {heroes:H,traits:T,items:I,ensembles:G}=DATA;
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const colors=['','#aab3cd','#50d5a5','#5ca8fa','#b482fa','#ffbf5b','','#ff799c'];
+const cdn='https://game.gtimg.cn/images/lol/act/img/tft/';
+const paths={
+ folder:'M3 6a2 2 0 0 1 2-2h5l3 3h7a1 1 0 0 1 1 1v11H3z M3 10h18',
+ in:'M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5',share:'M8 11l8-5M8 13l8 5M8 12a3 3 0 1 1-6 0 3 3 0 1 1 6 0M22 5a3 3 0 1 1-6 0 3 3 0 1 1 6 0M22 19a3 3 0 1 1-6 0 3 3 0 1 1 6 0',
+ plus:'M5 12h14M12 5v14',save:'M4 3h13l4 4v14H3V3z M8 3v6h8V3 M7 21v-8h10v8',
+ layers:'m12 3 10 5-10 5L2 8zM2 12l10 5 10-5M2 16l10 5 10-5',
+ user:'M16 8a4 4 0 1 1-8 0 4 4 0 1 1 8 0M4 21v-2a6 5 0 0 1 6-5h4a6 5 0 0 1 6 5v2',
+ sword:'m9 12 9-9h3v3l-9 9M5 10l9 9m-6-3-5 5m-1-2 3 3',
+ search:'M18 10a7.5 7.5 0 1 1-15 0 7.5 7.5 0 1 1 15 0m-2 6 5 5',
+ edit:'M4 16 17 3l4 4L8 20l-5 1zM14 6l4 4',check:'m5 12 5 5L20 7',
+ undo:'M9 5 3 11l6 6M3 11h10q7 0 7 8',redo:'m15 5 6 6-6 6M21 11h-10q-7 0-7 8',
+ flip:'M12 3v3m0 4v4m0 4v3M8 6 2 18h6zM16 6l6 12h-6z',trash:'M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7m4-7v7',
+ coin:'M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M12 8l3 4-3 4-3-4z',
+ music:'M8 17V5l12-2v12M8 17a3 3 0 1 1-6 0 3 3 0 1 1 6 0M20 15a3 3 0 1 1-6 0 3 3 0 1 1 6 0',
+ close:'M6 6l12 12M18 6 6 18',next:'m9 6 6 6-6 6'
+};
+function icon(k){return '<svg aria-hidden="true" class="ico" viewBox="0 0 24 24"><path d="'+paths[k]+'"/></svg>'}
+$$('[data-i]').forEach(x=>x.outerHTML=icon(x.dataset.i));
+const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function btn(a,t,cls='',attrs=''){return '<button class="'+cls+'" data-act="'+a+'" '+attrs+'>'+t+'</button>'}
+function art(url,name){return '<span class="art">'+esc(name[0])+'<img draggable="false" alt="" loading="lazy" src="'+cdn+url+'"></span>'}
+document.addEventListener('error',e=>{if(e.target.tagName==='IMG')e.target.remove()},true);
+const short=n=>({'阿卡丽（真实伤害）':'真伤阿卡丽','烈娜塔·戈拉斯克':'烈娜塔','努努和威朗普':'努努','弗拉基米尔':'吸血鬼','厄运小姐':'女枪','蒙多医生':'蒙多'}[n]||n);
+const aliases={阿狸:'狐狸',阿利斯塔:'牛头',阿木木:'木木',厄斐琉斯:'月男',艾希:'寒冰',纳什男爵:'大龙',卡蜜尔:'青钢影',伊莉丝:'蜘蛛',伊芙琳:'寡妇',伊泽瑞尔:'ez',古拉加斯:'酒桶',格雷福斯:'男枪',迦娜:'风女',贾克斯:'武器大师',金克丝:'金克斯 萝莉',卡尔萨斯:'死歌',卡特琳娜:'卡特',凯尔:'天使',奎桑提:'黑哥',李青:'盲僧 瞎子',蕾欧娜:'日女 曙光',卢锡安:'奥巴马',拉克丝:'光辉',玛尔扎哈:'蚂蚱',莫德凯撒:'铁男',内瑟斯:'狗头',奈德丽:'豹女',雷克顿:'鳄鱼',萨勒芬妮:'芬妮',瑟提:'腕豪',希瓦娜:'龙女',娑娜:'琴女',斯维因:'乌鸦',辛德拉:'球女',塔莉垭:'岩雀',塔里克:'宝石',崔丝塔娜:'小炮',崔斯特:'卡牌',薇恩:'vn',佛耶戈:'破败王',孙悟空:'猴子',约里克:'掘墓',悠米:'猫咪',吉格斯:'炸弹人',鬼索的狂暴之刃:'羊刀',珠光护手:'法爆',朔极之矛:'青龙刀',莫雷洛秘典:'鬼书',巨人杀手:'巨杀',海克斯科技枪刃:'科技枪',蓝霸符:'蓝buff',棘刺背心:'反甲',巨龙之爪:'龙牙'};
+const bands=['心之钢','K/DA','真实伤害','离子火花','五杀乐队'];
+const empty=()=>({name:'未命名阵容',board:Array(28).fill(null),group:0,note:''});
+const unit=(n,s=1,i=[],b='')=>({n,s,i,b});
+function demo(){
+ const d=empty();d.name='K/DA 阿狸';d.demo=true;
+ [[1,'莉莉娅'],[3,'蕾欧娜',2,['狂徒铠甲','石像鬼石板甲','巨龙之爪']],[5,'古拉加斯',2],[7,'伊芙琳'],[12,'阿卡丽'],[21,'阿狸',2,['蓝霸符','珠光护手','纳什之牙']],[24,'璐璐'],[27,'卡莎',2]].forEach(([p,...args])=>d.board[p]=unit(...args));
+ return d
+}
+function validate(d){
+ if(!d || typeof d.name!=='string'||!d.name.trim()||d.name.length>40||typeof d.note!=='string'||d.note.length>500||!Number.isInteger(d.group)||d.group<0||d.group>G.length||!Array.isArray(d.board)||d.board.length!==28)throw Error('阵容信息不完整');
+ const board=d.board.map(u=>{
+  if(u===null)return null;
+  if(!Object.hasOwn(H,u.n)||![1,2,3,4].includes(u.s)||!Array.isArray(u.i)||u.i.length>3||u.i.some(i=>!Object.hasOwn(I,i))||!(u.b===''||u.n==='娑娜'&&bands.includes(u.b)))throw Error('弈子或装备数据不正确');
+  return unit(u.n,u.s,[...u.i],u.b)
+ });
+ return {name:d.name.trim(),note:d.note,group:d.group,board}
+}
+const KEY='yipu.s19.v1';
+let db={saved:[],codes:[],draft:demo(),id:null,dirty:false},blocked=false,lastStored=null;
+function normalizeCode(v){
+ const raw=v.trim();
+ if(raw.length>2048||!/(?:[〖【\[]阵容码[〗】\]].*?#|^#)[a-z\d+/=_-]{12,}/is.test(raw))throw Error('请粘贴完整游戏阵容码或以 # 开头的原码');
+ return raw
+}
+function parseLibrary(raw){
+ if(raw?.version!==1||!Array.isArray(raw.saved)||!Array.isArray(raw.codes))throw Error('备份格式不正确');
+ return {saved:raw.saved.map(x=>({id:uid(),d:validate(x.d)})),codes:raw.codes.map(x=>({name:String(x.name).slice(0,40),raw:normalizeCode(x.raw)}))}
+}
+function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2)}
+try{
+ lastStored=localStorage.getItem(KEY);
+ const raw=JSON.parse(lastStored);
+ if(raw){
+  const lib=parseLibrary(raw);
+  db={...lib,draft:{...validate(raw.draft),demo:!!raw.draft.demo},dirty:!!raw.dirty,id:lib.saved[raw.saved.findIndex(x=>x.id===raw.id)]?.id||null};
+ }
+}catch{blocked=true}
+const modal=$('#modal'),toastEl=$('#toast');
+let timer;
+function toast(t){
+ (modal.open?modal:document.body).append(toastEl);
+ toastEl.textContent=t;clearTimeout(timer);timer=setTimeout(()=>toastEl.textContent='',3000);
+}
+function persist(){
+ if(!blocked)try{
+  if(localStorage.getItem(KEY)!==lastStored){
+   blocked=true;
+   toast('其他窗口已修改记录，请先导出本页备份再刷新');return false
+  }
+  const value=JSON.stringify({version:1,...db});
+  localStorage.setItem(KEY,value);lastStored=value;return true
+ }catch{blocked=true}
+ toast('无法写入本地存储，请导出备份');return false
+}
+function popup(title,html){
+ document.body.append(toastEl);toastEl.textContent='';
+ modal.innerHTML='<div class="row"><h2>'+title+'</h2><span class="grow"></span>'+btn('close',icon('close'),'plain','aria-label="关闭"')+'</div>'+html;
+ if(!modal.open)modal.showModal()
+}
+function close(){modal.close();document.body.append(toastEl);toastEl.textContent=''}
+function end(html){return '<div class="row end">'+html+'</div>'}
+function confirmAction(title,desc,action,label='确定'){
+ popup(title,'<p>'+esc(desc)+'</p>'+end(btn('close','取消')+btn('confirm',label,'primary')));
+ $('#modal [data-act=confirm]').onclick=()=>{close();action()}
+}
+let selected=-1,picked='',tab='heroes',cost='',trait='',past=[],future=[],drag=null;
+function resetChoice(){selected=-1;picked=''}
+function change(fn,keep=false){
+ past.push(structuredClone(db.draft));if(past.length>70)past.shift();future=[];
+ fn(db.draft);db.draft.demo=false;db.dirty=true;
+ if(!keep)resetChoice();persist();render()
+}
+function historyStep(from,to){
+ if(!from.length)return;
+ to.push(db.draft);db.draft=from.pop();db.dirty=true;resetChoice();persist();render()
+}
+function openDraft(d,id=null,dirty=false){
+ const run=()=>{db.draft=structuredClone(d);db.id=id;db.dirty=dirty;past=[];future=[];resetChoice();resetPool();persist();render();window.scrollTo(0,0)};
+ close();
+ if(db.dirty)confirmAction('替换当前草稿？','未保存的修改将丢失。也可以先取消并保存当前阵容。',run,'替换');else run()
+}
+function traitsFor(u){
+ const names=new Set(H[u.n][1]);
+ if(G[db.draft.group-1]?.includes(u.n))names.add('合奏');
+ if(u.b)names.add(u.b);
+ for(const i of u.i)if(I[i][0]==='纹章')names.add(i.slice(0,-2));
+ return [...names]
+}
+function counts(){
+ const all=new Map();
+ for(const u of db.draft.board.filter(Boolean)){
+  for(const t of traitsFor(u)){
+   if(!all.has(t))all.set(t,new Map());
+   const m=all.get(t);m.set(u.n,Math.max(m.get(u.n)||0,t==='K/DA'?u.s:1))
+  }
+ }
+ return [...all].map(([t,m])=>{
+  const value=[...m.values()].reduce((a,b)=>a+b,0),steps=T[t][0],tier=steps.filter(k=>k<=value).length;
+  return {t,value,tier,steps}
+ }).sort((a,b)=>Number(!!b.tier)-Number(!!a.tier)||b.value-a.value||b.tier-a.tier||a.steps[0]-b.steps[0])
+}
+function drawTraits(){
+ const list=counts();
+ $('#active').textContent='已激活 '+list.filter(x=>x.tier).length;
+ $('#traits').innerHTML=list.map(({t,value,tier,steps})=>{
+ const tone=!tier?'#72778e':steps.length===1?'#c3a4ff':tier===steps.length?'#66e2d4':tier>=3?'#ffcb74':tier===2?'#c3cde5':'#e6ae86';
+ const levels=steps.map((k,j)=>'<i class="'+(j<tier?'hit ':'')+(j===tier-1?'now':'')+'">'+k+'</i>').join(' ');
+ return btn('trait','<span class="emblem">'+art(T[t][1],t)+'</span><span class="num">'+value+'</span><b>'+t+'</b><span class="grow"></span><span class="steps">'+levels+'</span>','trait '+(tier?'':'off'),'data-name="'+t+'" style="--tone:'+tone+'" title="查看'+t+'成员与激活档位"')
+ }).join('')||'<div class="empty">放置弈子后查看羁绊</div>';
+ $('#ens').innerHTML=icon('music')+(db.draft.group?'本局合奏 · #'+db.draft.group:'设置本局合奏')+icon('next')
+}
+function slot(u,p){
+ const cls='cell'+(selected===p?' focus':'');
+ const title='第'+(Math.floor(p/7)+1)+'排第'+(p%7+1)+'格';
+ if(!u)return btn('cell','<span class="mark">+</span>',cls,'data-p="'+p+'" aria-label="'+title+'空位"');
+ const info=[title,u.n,u.s+' 星',...traitsFor(u),...u.i].join(' · ');
+ const gear=u.i.map(n=>art('equip/'+I[n][1],n)).join('');
+ return btn('cell','<span class="face">'+art('champions/'+H[u.n][3],u.n)+'</span><span class="stars">'+'★'.repeat(u.s)+'</span><span class="label">'+(u.n==='阿卡丽（真实伤害）'?'真伤丽':short(u.n))+'</span><span class="gear">'+gear+'</span>',cls+' filled','draggable="true" data-p="'+p+'" title="'+info+'" aria-label="'+info+'" style="--c:'+colors[H[u.n][0]]+'"')
+}
+function render(){
+ const d=db.draft,units=d.board.filter(Boolean);
+ $('#libCount').textContent=db.saved.length+db.codes.length;
+ $('#title').innerHTML='<span class="cut">'+esc(d.name)+'</span>'+icon('edit');
+ $('#status').textContent=blocked?'仅本次有效':d.demo?'示例':db.dirty?'草稿':db.id?'已保存':'';
+ $('#status').className=d.demo?'demo':'';
+ $('#board').innerHTML=[0,7,14,21].map(start=>'<div class="rank">'+d.board.slice(start,start+7).map((u,j)=>slot(u,start+j)).join('')+'</div>').join('');
+ const pop=units.filter(u=>u.n!=='娑娜').length, gold=units.reduce((s,u)=>s+H[u.n][0]*3**(u.s-1),0);
+ $('#tools').innerHTML='<span class="stat" title="娑娜不占人口">'+icon('user')+'人口 <b>'+pop+'</b></span><span class="stat gold" title="按星级折算的购卡总价，不含刷新费用">'+icon('coin')+'总价 <b>'+gold+'</b></span><span class="grow"></span>'+
+ btn('undo',icon('undo'),'plain','aria-label="撤销" title="撤销 Ctrl+Z" '+(past.length?'':'disabled'))+btn('redo',icon('redo'),'plain','aria-label="重做" title="重做 Ctrl+Y" '+(future.length?'':'disabled'))+'<span class="divider"></span>'+btn('flip',icon('flip')+'镜像','plain')+btn('clear',icon('trash')+'清空','plain');
+ drawTraits();drawEditor();drawCards()
+}
+function drawEditor(){
+ const u=db.draft.board[selected];
+ let message='<span>点击或拖动弈子上场 · 选中弈子调整星级与装备<span class="wide"> · 右键下场</span></span>';
+ if(picked)message='已选 '+picked+'，点击场上弈子穿戴'+btn('cancel','取消','plain');
+ else if(selected>=0&&!u)message='已选空位，在弈子库选择弈子'+btn('cancel','取消','plain');
+ else if(u){
+  message='<strong>'+short(u.n)+'</strong>'+[1,2,3,4].map(i=>btn('star',i+'★',i===u.s?'on':'plain','data-s="'+i+'"')).join('')+btn('gear','装备 '+u.i.length+'/3','accent')+btn('remove','下场','plain danger')+btn('cancel',icon('close'),'plain','aria-label="取消选择"');
+  message+='<span class="wide">点击其他格子移动或换位</span>';
+  if(u.n==='娑娜')message+='<select id="band" aria-label="娑娜客串乐队"><option value="">客串乐队</option>'+bands.map(t=>'<option '+(u.b===t?'selected':'')+'>'+t+'</option>').join('')+'</select>'
+ }
+ $('#edit').innerHTML=message
+}
+
+function resetPool(newTab='heroes'){
+ tab=newTab;cost='';trait='';$('#query').value='';
+ const hero=tab==='heroes';
+ $('.tabs [data-act=heroes]').classList.toggle('active',hero);
+ $('.tabs [data-act=items]').classList.toggle('active',!hero);
+ $('#query').placeholder=hero?'搜索弈子、羁绊或别名':'搜索装备或别名';
+ $('#filter').style.display=hero?'':'none';
+ $('#filter').innerHTML='<option value="">全部羁绊</option>'+Object.keys(T).filter(t=>Object.values(H).some(h=>h[1].includes(t))).sort((a,b)=>a.localeCompare(b,'zh')).map(t=>'<option>'+t+'</option>').join('');
+}
+function drawCards(){
+ const hero=tab==='heroes',q=$('#query').value.trim().toLowerCase(),on=db.draft.board.filter(Boolean).map(u=>u.n);
+ $('#costs').innerHTML=(hero?['','1','2','3','4','5','7']:['','成装','纹章','神器','光明','散件','辅助']).map(k=>btn('cost',k?k+(hero?'费':''):'全部',k===cost?'active':'','data-key="'+k+'" '+(k&&hero?'style="--c:'+colors[k]+'"':''))).join('');
+ const list=Object.keys(hero?H:I);
+ if(hero)list.sort((a,b)=>H[a][0]-H[b][0]);
+ $('#cards').innerHTML=list.map(n=>{
+  const [type]=hero?H[n]:I[n];
+  if(cost&&type!=cost)return '';
+  const tags=hero?traitsFor(unit(n)):[type];
+  if(trait&&!tags.includes(trait))return '';
+  if(q&&![n,short(n),aliases[n]||'',...tags,...(hero?[H[n][3].slice(3,-6),H[n][4]]:[])].join(' ').toLowerCase().includes(q))return '';
+  const attrs='draggable="true" data-name="'+n+'" title="'+[n,...tags,...(hero?[H[n][4]]:[])].join(' · ')+'"';
+  if(!hero)return btn('item',art('equip/'+I[n][1],n)+n,'card item'+(picked===n?' selected':''),attrs);
+  return btn('hero',art('champions/'+H[n][3],n)+'<span class="price">'+type+'</span><span class="label">'+short(n)+'</span>'+(on.includes(n)?'<span class="check">'+icon('check')+'</span>':''),'card',attrs+' style="--c:'+colors[type]+'"')
+ }).join('')||'<div class="empty">没有匹配结果 '+btn('reset','重置筛选','accent')+'</div>'
+}
+function place(n,p=-1){
+ const b=db.draft.board;
+ if(p<0){
+  const row=H[n][2]>=3?[21,14,7,0]:[0,7,14,21];
+  p=row.flatMap(r=>[3,2,4,1,5,0,6].map(j=>j+r)).find(x=>!b[x])
+ }
+ if(p===undefined)return toast('棋盘已满');
+ const run=()=>change(d=>d.board[p]=unit(n));
+ if(b[p])confirmAction('替换弈子？',b[p].n+' 和携带的装备将被移除。',run,'替换');else run()
+}
+function equip(n,p){
+ const u=db.draft.board[p];
+ if(!u)return toast('请先选择一名场上弈子');
+ if(u.i.length>=3)return toast('装备已满，请先卸下装备');
+ if(I[n][0]==='纹章'&&traitsFor(u).includes(n.slice(0,-2)))return toast('该弈子已有此羁绊');
+ picked='';selected=p;change(()=>u.i.push(n),true);
+}
+function swap(a,b){change(d=>{[d.board[a],d.board[b]]=[d.board[b],d.board[a]]})}
+function selectCell(p){
+ if(picked)return equip(picked,p);
+ if(selected===p)resetChoice();
+ else if(db.draft.board[selected])return swap(selected,p);
+ else selected=p;
+ render()
+}
+function gearDialog(){
+ const u=db.draft.board[selected];
+ popup('装备 · '+esc(u.n),'<p>点击卸下装备，或从装备库添加，最多携带 3 件。</p>'+
+ u.i.map((name,j)=>'<div class="row entry"><span style="width:38px;height:38px">'+art('equip/'+I[name][1],name)+'</span>'+name+'<span class="grow"></span>'+btn('detach','卸下','plain danger','data-j="'+j+'"')+'</div>').join('')+
+ end(btn('close','完成')+btn('browse','选择装备','primary')))
+}
+function showTrait(t){
+ const names=Object.keys(H).filter(n=>traitsFor(unit(n)).includes(t));
+ popup(esc(t)+' · '+(counts().find(x=>x.t===t)?.value||0),'<p>激活档位　'+T[t][0].join(' / ')+'</p><p>'+(t==='K/DA'?'按不同弈子各自最高星级求和，21 星还需要完成棱彩任务。':'同名弈子只计一次。')+'</p><div class="row">'+names.map(n=>btn('quick',short(n)+(db.draft.board.some(u=>u?.n===n)?' ✓':' +'),'','data-name="'+n+'"')).join('')+'</div><p>点击名字可再上场一名弈子。</p>')
+}
+function ensemble(){
+ popup('本局合奏','<p>按照开局展示的弈子选组，娑娜自带合奏。</p><label class="search row">'+icon('search')+'<input id="findGroup" placeholder="输入弈子名，多人用空格分隔"></label><div id="groups"></div>');
+ function filter(){
+ const qs=$('#findGroup').value.trim().split(/\s+/);
+ $('#groups').innerHTML=[[],...G].map((g,j)=>j&&!qs.every(q=>g.some(n=>(n+short(n)+(aliases[n]||'')).includes(q)))?'':btn('group',j?'#'+j+'　'+g.map(short).join(' · '):'不指定合奏',db.draft.group===j?'accent':'plain','style="white-space:normal;text-align:left;justify-content:flex-start;width:100%;margin:4px 0;padding:7px" data-j="'+j+'"')).join('')
+ }
+ $('#findGroup').oninput=filter;filter()
+}
+const encode=d=>'YP19.'+btoa(Array.from(new TextEncoder().encode(JSON.stringify(validate(d))),c=>String.fromCharCode(c)).join(''));
+function decode(raw){
+ if(raw.length>32000||!raw.startsWith('YP19.'))throw Error();
+ return validate(JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(Uint8Array.from(atob(raw.slice(5)),c=>c.charCodeAt(0)))))
+}
+function summary(d){
+ const lines=[d.name+' · S19'];
+ for(let j=0;j<4;j++)lines.push('第'+(j+1)+'排　'+d.board.slice(j*7,j*7+7).map(u=>u?short(u.n)+u.s+'★':'—').join(' / '));
+ d.board.filter(Boolean).forEach(u=>{if(u.i.length||u.b)lines.push(u.n+'　'+[u.b,...u.i].filter(Boolean).join('、'))});
+ if(d.group)lines.push('合奏 #'+d.group+'　'+G[d.group-1].join('、'));
+ if(d.note)lines.push(d.note);
+ return lines.join('\n')
+}
+function exportDialog(asText=false){
+ popup('导出阵容','<p>模拟器码可在另一台设备的弈谱中恢复站位、星级、装备和备注。金铲铲客户端无法识别此码。</p><div class="row">'+btn('export','模拟器码',asText?'':'accent')+btn('text','文字站位',asText?'accent':'')+'</div><label>'+esc(db.draft.name)+'</label><textarea readonly id="output" rows="6"></textarea>'+end(btn('codes','游戏原码收藏','plain')+btn('copy',asText?'复制文字':'复制模拟器码','primary')));
+ $('#output').value=asText?summary(db.draft):encode(db.draft)
+}
+async function copy(value){
+ try{await navigator.clipboard.writeText(value);toast('已复制到剪贴板')}
+ catch{
+  popup('手动复制','<p>请复制下方已选内容。</p><textarea readonly id="manual"></textarea>');
+  $('#manual').value=value;$('#manual').select();
+  if(document.execCommand('copy'))toast('已复制到剪贴板')
+ }
+}
+function importDialog(){
+ popup('导入阵容','<label for="raw">弈谱模拟器码或金铲铲游戏原码</label><textarea id="raw" rows="5" placeholder="粘贴 YP19.… 或 〖阵容码〗#名称#…"></textarea><p>模拟器码可恢复棋盘。游戏原码仅按原文收藏，可随时复制回游戏，不会自动解析站位或跟随棋盘修改。</p><input type="text" maxlength="40" id="codeName" placeholder="游戏原码收藏名（可选）">'+end(btn('restore','导入备份','plain')+btn('accept','识别并导入','primary')))
+}
+function accept(){
+ const r=$('#raw').value.trim();
+ if(r.startsWith('YP19.')){
+  let d;try{d=decode(r)}catch{return toast('模拟器码无效或不完整')}
+  return openDraft(d,null,true)
+ }
+ let raw;try{raw=normalizeCode(r)}catch(e){return toast(e.message)}
+ if(db.codes.some(x=>x.raw===raw))return toast('已收藏此原码');
+ const name=($('#codeName').value.trim()||raw.match(/#([^#\n]+)#/)?.[1]||'游戏原码 '+(db.codes.length+1)).slice(0,40);
+ db.codes.unshift({name,raw});render();library(true);if(persist())toast('已收藏原码，未校验游戏有效性')
+}
+function saveDialog(rename=false){
+ popup(rename?'编辑阵容信息':'保存阵容','<label>阵容名称</label><input type="text" id="name" maxlength="40"><label>运营与装备备注</label><textarea maxlength="500" id="note" placeholder="例如：前期过渡、优先做装、替换弈子…"></textarea>'+(!rename?'<p>保存在当前浏览器，清理浏览数据前请在「我的阵容」导出备份。</p>':'')+end((db.id&&!rename?btn('duplicate','另存为新阵容'):'')+btn(rename?'renameOk':'saveOk',rename?'应用':db.id?'更新当前阵容':'保存到我的阵容','primary')));
+ $('#name').value=db.draft.name;$('#note').value=db.draft.note;$('#name').select()
+}
+function save(a){
+ const name=$('#name').value.trim(),note=$('#note').value;
+ if(!name)return toast('请填写阵容名称');
+ close();
+ if(a==='renameOk')return change(d=>Object.assign(d,{name,note}));
+ const d=validate({...db.draft,name,note});
+ const id=a==='duplicate'||!db.id?uid():db.id;
+ db.saved=[{id,d},...db.saved.filter(x=>x.id!==id)];
+ db.id=id;db.draft=structuredClone(d);db.dirty=false;if(persist())toast('已保存到我的阵容');render()
+}
+let showingCodes=false;
+function library(codes=false,q=''){
+ showingCodes=codes;
+ popup('我的阵容','<div class="row" style="margin:16px 0">'+btn('library','本地阵容 '+db.saved.length,codes?'':'accent')+btn('codes','游戏原码 '+db.codes.length,codes?'accent':'')+'</div>'+(codes?'<p>收藏的原码可以复制回金铲铲。游戏是否接受取决于赛季、原码有效期和游戏内规则。</p>':'')+'<input type="text" id="find" placeholder="按名称或弈子搜索"><div id="entries"></div>'+end(btn('backup','导出备份','plain')+btn('restore','导入备份','plain')+btn('import',codes?'收藏原码':'导入阵容','primary')));
+ $('#find').value=q;
+ function filter(){
+ const search=$('#find').value.trim().toLowerCase();
+ $('#entries').innerHTML=(codes?db.codes:db.saved).map((x,j)=>{
+  const name=codes?x.name:x.d.name,desc=codes?x.raw.slice(0,40)+'…':x.d.board.filter(Boolean).map(u=>short(u.n)).join('、');
+  if(!(name+desc).toLowerCase().includes(search))return '';
+  return '<div class="entry"><div class="name">'+esc(name)+'</div><div class="hint">'+esc(desc)+'</div><div class="row">'+btn('delete','删除','plain danger','data-j="'+j+'"')+'<div class="grow"></div>'+btn('copyEntry',codes?'复制游戏原码':'复制模拟器码','accent','data-j="'+j+'"')+(codes?'':btn('load','打开','','data-j="'+j+'"'))+'</div></div>'
+ }).join('')||'<div class="empty">暂无'+(search?'匹配的':'')+(codes?'游戏原码':'本地阵容')+'</div>'
+ }
+ filter();$('#find').oninput=filter
+}
+function backup(){
+ const blob=new Blob([JSON.stringify({version:1,saved:db.saved,codes:db.codes})],{type:'application/json'});
+ const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='弈谱-S19-'+new Date().toISOString().slice(0,10)+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000);toast('已导出阵容库与原码，不含未保存的草稿')
+}
+function restore(){
+ const input=document.createElement('input');input.type='file';input.accept='.json';
+ input.onchange=async()=>{
+ try{
+ const file=input.files[0];if(!file||file.size>12e6)throw Error();
+ const lib=parseLibrary(JSON.parse(await file.text()));
+ const keys=new Set(db.saved.map(x=>encode(x.d))),raws=new Set(db.codes.map(x=>x.raw));
+ let n=0;
+ for(const x of lib.saved){const k=encode(x.d);if(!keys.has(k)){keys.add(k);db.saved.push(x);n++}}
+ for(const x of lib.codes)if(!raws.has(x.raw)){raws.add(x.raw);db.codes.push(x);n++}
+ render();library();if(persist())toast('已合并 '+n+' 条新记录，重复项已跳过')
+ }catch{toast('无法识别备份文件，未导入')}
+ };input.click()
+}
+
+
+function help(){
+ popup('弈谱 · 金铲铲 S19','<h3>排阵</h3><p>点击弈子自动放到前后排，也可拖到指定格。手机上先选空位再选弈子。选中已上场弈子后，点另一格换位，点原格取消。可重复上场，同名弈子只计一次羁绊。选择装备后点击目标弈子，或将装备拖入棋盘。</p><h3>保存与迁移</h3><p>草稿随修改自动保存在当前浏览器，点击保存加入阵容库。更换设备、浏览器、文件位置前，请导出备份。游戏原码只收藏原文，无账号同步或游戏码生成服务。</p><h3>数据与限制</h3><p>采用腾讯云顶之弈 S19 '+DATA.date+' 中文数据及在线图鉴，金铲铲独有调整以客户端为准。支持手动选择合奏组和娑娜客串。羁绊显示基础档位，不推演解锁、任务、特殊变身或战斗效果，不限制对局人口。</p><p><a target="_blank" rel="noreferrer" href="'+cdn+'js/chess.js">弈子数据</a>　<a target="_blank" rel="noreferrer" href="https://jcc.np5.top/tools/s19-odds?topic=ensemble">合奏分组</a>　<a target="_blank" rel="noreferrer" href="https://www.littlebuddybot.com/zh/set/">羁绊资料</a></p>')
+}
+document.addEventListener('click',e=>{
+ const el=e.target.closest('[data-act]');if(!el)return;
+ const {act:a,name:n,key}=el.dataset,p=Number(el.dataset.p),j=Number(el.dataset.j);
+ switch(a){
+ case 'hero':place(n,selected>=0&&!db.draft.board[selected]?selected:-1);break;
+ case 'quick':close();place(n);break;
+ case 'item':if(db.draft.board[selected])equip(n,selected);else{picked=picked===n?'':n;selected=-1;render();if(picked)toast('点击场上的弈子穿戴 '+n)}break;
+ case 'cell':selectCell(p);break;
+ case 'cancel':resetChoice();render();break;
+ case 'star':change(d=>d.board[selected].s=Number(el.dataset.s),true);break;
+ case 'remove':change(d=>d.board[selected]=null);break;
+ case 'gear':gearDialog();break;
+ case 'detach':change(d=>d.board[selected].i.splice(j,1),true);gearDialog();break;
+ case 'browse':close();resetPool('items');drawCards();$('#edit').scrollIntoView({block:'center'});break;
+ case 'trait':showTrait(n);break;
+ case 'ensemble':ensemble();break;
+ case 'group':close();change(d=>d.group=j);break;
+ case 'undo':historyStep(past,future);break;
+ case 'redo':historyStep(future,past);break;
+ case 'flip':change(d=>d.board=d.board.map((_,k)=>d.board[k+6-2*(k%7)]));break;
+ case 'clear':if(db.draft.board.some(Boolean))confirmAction('清空棋盘？','移除场上所有弈子和装备，可通过撤销恢复。',()=>change(d=>d.board=empty().board),'清空');break;
+ case 'heroes':case 'items':case 'reset':picked='';resetPool(a==='reset'?tab:a);drawEditor();drawCards();break;
+ case 'cost':cost=key;drawCards();break;
+ case 'new':openDraft(empty());break;
+ case 'save':case 'rename':saveDialog(a==='rename');break;
+ case 'saveOk':case 'renameOk':case 'duplicate':save(a);break;
+ case 'close':close();break;
+ case 'export':case 'text':exportDialog(a==='text');break;
+ case 'copy':copy($('#output').value);break;
+ case 'import':importDialog();break;
+ case 'accept':accept();break;
+ case 'library':case 'codes':library(a==='codes');break;
+ case 'load':openDraft(db.saved[j].d,db.saved[j].id);break;
+ case 'copyEntry':copy(showingCodes?db.codes[j].raw:encode(db.saved[j].d));break;
+ case 'delete':{
+  const list=showingCodes?db.codes:db.saved;
+  confirmAction('删除这条记录？',showingCodes?list[j].name:list[j].d.name,()=>{
+   if(!showingCodes&&list[j].id===db.id){db.id=null;db.dirty=true}
+   list.splice(j,1);render();library(showingCodes);persist()
+  },'删除');break
+ }
+ case 'backup':backup();break;
+ case 'restore':restore();break;
+ case 'help':help();break
+ }
+});
+$('#query').oninput=drawCards;
+$('#filter').onchange=e=>{trait=e.target.value;drawCards()};
+$('#edit').onchange=e=>{if(e.target.id==='band')change(d=>d.board[selected].b=e.target.value,true)};
+$('#board').oncontextmenu=e=>{
+ const el=e.target.closest('.filled');if(!el)return;
+ e.preventDefault();change(d=>d.board[+el.dataset.p]=null)
+};
+document.addEventListener('dragstart',e=>{
+ const el=e.target.closest('[draggable=true]');if(!el)return;
+ drag={...el.dataset};e.dataTransfer.setData('text/plain',drag.name||'移动弈子');
+ e.dataTransfer.effectAllowed=drag.act==='cell'?'move':'copy'
+});
+function clearHover(){$$('.over').forEach(x=>x.classList.remove('over'))}
+document.addEventListener('dragend',()=>{drag=null;clearHover()});
+$('#board').ondragover=e=>{
+ const target=e.target.closest('.cell');if(!target||!drag)return;
+ e.preventDefault();if(!target.classList.contains('over')){clearHover();target.classList.add('over')}
+};
+$('#board').ondragleave=e=>{if(!$('#board').contains(e.relatedTarget))clearHover()};
+$('#board').ondrop=e=>{
+ const target=e.target.closest('.cell');if(!target||!drag)return;
+ e.preventDefault();const p=+target.dataset.p,source=drag;drag=null;clearHover();
+ if(source.act==='cell'){if(+source.p!==p)swap(+source.p,p)}
+ else if(source.act==='item')equip(source.name,p);else place(source.name,p)
+};
+document.addEventListener('keydown',e=>{
+ if(modal.open||e.target.matches('input,textarea,select'))return;
+ if(e.key==='Escape'){resetChoice();render()}
+ if(e.key==='Delete'&&db.draft.board[selected])change(d=>d.board[selected]=null);
+ if(e.ctrlKey||e.metaKey){
+ const k=e.key.toLowerCase();if(!['s','z','y'].includes(k))return;
+ e.preventDefault();
+ if(k==='s')saveDialog();else if(k==='y'||e.shiftKey)historyStep(future,past);else historyStep(past,future)
+ }
+});
+function background(){
+ let svg='<defs><linearGradient id="light"><stop stop-color="#8584ff"/><stop offset=".27" stop-color="#5d51cb" stop-opacity="0"/><stop offset=".73" stop-color="#9758ef" stop-opacity="0"/><stop offset="1" stop-color="#ca77ff"/></linearGradient></defs>';
+ for(let j=0;j<32;j++)svg+='<path d="M-20 '+(100+j*6)+' C140 '+(360-j*6)+' 300 55 500 210 S820 '+(320-j*8)+' 1020 '+(126+j*5)+'" fill="none" stroke="url(#light)" stroke-width="1" opacity=".29"/>';
+ for(let j=1;j<145;j++)svg+='<circle cx="'+((j*697)%1001)+'" cy="'+(j*j*37%401)+'" r="'+(j%3*.5+.45)+'" fill="#c1a5ff" opacity="'+(.1+j%5*.1)+'"/>';
+ $('#waves').innerHTML=svg
+}
+background();resetPool();render();
+if(blocked)toast('无法读取存储，当前会话请导出备份');
+
+
+</script>
+</body></html>
